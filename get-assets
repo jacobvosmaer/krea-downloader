@@ -1,0 +1,2 @@
+#!/bin/sh
+./env curl --variable %KREA_TOKEN --expand-header 'Authorization: Bearer {{KREA_TOKEN}}' https://api.krea.ai/assets
