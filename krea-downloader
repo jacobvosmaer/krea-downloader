@@ -3,13 +3,22 @@ set -e
 fail() { echo "${0##*/}: error: $@" 1>&2; exit 1 ; }
 dbfile=~/Documents/krea-downloader.db
 [ -f "$dbfile" ] || sqlite3 $dbfile <<EOF
-create table assets(id primary key not null, image_url not null, uploaded_at);
+create table assets(id primary key not null, image_url not null, uploaded_at, download);
 EOF
+tmp=$(mktemp)
+trap "rm -f -- $tmp" EXIT
+
+noquote() {
+  case "$1" in
+  *\'*)
+    fail "invalid string: $1"
+    ;;
+  esac
+}
 
 update() {
   i=0
   export cursor=
-  tmp=$(mktemp)
   while [ $i -lt 1000 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
   do
     echo "cursor=$cursor"
@@ -33,11 +42,38 @@ EOF
   done
 }
 
+sqlraw() {
+  sqlite3 $dbfile '.mode ascii -rowsep ""' "$@"
+}
+
+download_id() {
+  [ $# = 1 ] || fail "download-id: missing id"
+  noquote "$1"
+  url=$(sqlraw "select image_url from assets where id='$1';")
+  filename=${url##*/}
+  url=$(ruby -rjson -rerb -e '
+    sep = "/"
+    url = ARGV[0].split(sep)
+    url.each_with_index { |el, i| url[i] = ERB::Util.url_encode(el) if i > 0 }
+    puts url.join(sep)
+  ' -- "$url")
+  date=$(sqlraw "select uploaded_at from assets where id='$1';")
+  curl --no-clobber --output "$filename" --url "$url" --silent
+  if [ -n "$date" ]
+  then
+    touch "-d$date" -- "$filename"
+  fi
+}
+
 case "$1" in
 update)
   update
   ;;
+download-id)
+  shift
+  download_id "$@"
+  ;;
 *)
-  echo "Usage: ${0##*/} update"
+  echo "Usage: ${0##*/} update|download-id"
   ;;
 esac
