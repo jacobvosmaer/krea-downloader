@@ -1,0 +1,43 @@
+#!/bin/sh
+set -e
+fail() { echo "${0##*/}: error: $@" 1>&2; exit 1 ; }
+dbfile=~/Documents/krea-downloader.db
+[ -f "$dbfile" ] || sqlite3 $dbfile <<EOF
+create table assets(id primary key not null, image_url not null, uploaded_at);
+EOF
+
+update() {
+  i=0
+  export cursor=
+  tmp=$(mktemp)
+  while [ $i -lt 1000 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
+  do
+    echo "cursor=$cursor"
+    curl \
+      --silent \
+      --variable %cursor \
+      --variable %KREA_TOKEN \
+      --expand-header 'Authorization: Bearer {{KREA_TOKEN}}' \
+      --expand-url 'https://api.krea.ai/assets?cursor={{cursor}}' \
+      --output "$tmp"
+    export cursor=$(ruby -rjson -e 'puts JSON.parse(ARGF.read)["next_cursor"]' -- "$tmp")
+    sqlite3 $dbfile <<EOF
+insert or ignore into assets
+  select
+    json_extract(value, '\$.id'),
+    json_extract(value, '\$.image_url'),
+    json_extract(value, '\$.uploaded_at')
+   from json_each(readfile('$tmp'), '\$.items');
+EOF
+    i=$((i+1))
+  done
+}
+
+case "$1" in
+update)
+  update
+  ;;
+*)
+  echo "Usage: ${0##*/} update"
+  ;;
+esac
