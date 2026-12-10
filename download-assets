@@ -1,8 +1,15 @@
 #!/bin/sh
 set -e
 [ $# = 1 ]
-ruby -rjson -e 'JSON.parse(ARGF.read)["items"].each { |it| puts it["image_url"] } ' -- "$1" | while read url
+ruby -rjson -rerb -e '
+  JSON.parse(ARGF.read)["items"].each do |it|
+    sep = "/"
+    url = it["image_url"].split(sep)
+    url.each_with_index { |el, i| url[i] = ERB::Util.url_encode(el) if i > 0 }
+    puts url.join(sep)
+  end 
+' -- "$1" | while read url
 do
   echo "$url"
-  curl --remote-name --url "$url" --silent
+  curl --remote-name --url "$url" --silent --no-clobber
 done
