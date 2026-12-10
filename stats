@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+require 'json'
+stats = Hash.new(0)
+ARGV.each do |f|
+  x = JSON.parse(File.read(f))
+  items = x['items']
+  stats[:files] += items.count
+  sector = 4096
+  items.each do |it|
+    size_bytes = it['size_bytes']
+    if size_bytes
+      stats[:size] += sector * ((size_bytes + sector - 1) / sector)
+    else
+      stats[:unknown_size] += 1
+    end
+  end
+end
+puts stats
