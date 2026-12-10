@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+i=0
+export cursor=
+while [ $i -lt 1000 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
+do
+  echo "cursor=$cursor"
+  ./env curl \
+    --silent \
+    --variable %cursor \
+    --variable %KREA_TOKEN \
+    --expand-header 'Authorization: Bearer {{KREA_TOKEN}}' \
+    --expand-url 'https://api.krea.ai/assets?cursor={{cursor}}' \
+    --output assets-$i.json
+  export cursor=$(ruby -rjson -e 'puts JSON.parse(ARGF.read)["next_cursor"]' assets-$i.json)
+  i=$((i+1))
+done
