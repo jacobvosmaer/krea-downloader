@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+[ $# = 1 ]
+ruby -rjson -e 'JSON.parse(ARGF.read)["items"].each { |it| puts it["image_url"] } ' -- "$1" | while read url
+do
+  echo "$url"
+  curl --remote-name --url "$url" --silent
+done
