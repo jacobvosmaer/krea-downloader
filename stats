@@ -1,12 +1,14 @@
 #!/usr/bin/env ruby
 require 'json'
 stats = Hash.new(0)
+ids = []
 ARGV.each do |f|
   x = JSON.parse(File.read(f))
   items = x['items']
   stats[:files] += items.count
   sector = 4096
   items.each do |it|
+    ids << it['id']
     size_bytes = it['size_bytes']
     if size_bytes
       stats[:size] += sector * ((size_bytes + sector - 1) / sector)
@@ -15,4 +17,5 @@ ARGV.each do |f|
     end
   end
 end
+stats[:unique_ids] = ids.uniq.count
 puts stats
