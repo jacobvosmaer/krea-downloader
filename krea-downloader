@@ -18,12 +18,12 @@ EOF
 . $CONFIG
 [ -n "$KREA_TOKEN" ] || fail "missing KREA_TOKEN in $CONFIG"
 [ -n "$DIRECTORY" ] || fail "missing DIRECTORY in $CONFIG"
-dbfile="$DIRECTORY"/assets.db
+dbfile="$DIRECTORY"/database/assets.db
 downloaddir="$DIRECTORY"/Downloads
 sql() { sqlite3 "$dbfile" "$@" ; }
 sqlraw() { sql '.mode ascii -rowsep ""' '.timeout 1000' "$@"; } 
 [ -f "$dbfile" ] || {
-  mkdir -p "$DIRECTORY"
+  mkdir -p "${dbfile%/*}"
   sql <<EOF
 pragma journal_mode=WAL;
 create table assets(id integer primary key, asset_id unique not null, downloads integer default 0, data blob);
