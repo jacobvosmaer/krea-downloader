@@ -7,6 +7,7 @@ dbfile=~/Documents/krea-downloader.db
 sql() { sqlite3 "$dbfile" "$@" ; }
 sqlraw() { sql '.mode ascii -rowsep ""' "$@"; } 
 [ -f "$dbfile" ] || sql <<EOF
+pragma journal_mode=WAL;
 create table assets(id integer primary key, asset_id unique not null, downloads integer default 0, data blob);
 EOF
 tmp=$(mktemp)
@@ -46,9 +47,11 @@ EOF
 download1() {
   [ $# = 1 ] || fail "download-id: missing id"
   url=$(sqlraw "select json_extract(data, '\$.image_url') from assets where id=$1;")
+  [ -n "$url" ]
   filename=${url##*/}
-  id=$(sqlraw "select json_extract(data, '\$.id') from assets where id=$1;")
-  filename="$id-$filename"
+  id=$(sqlraw "select asset_id from assets where id=$1;")
+  [ -n "$id" ]
+  filename="$id $filename"
   url=$(ruby -rjson -rerb -e '
     sep = "/"
     url = ARGV[0].split(sep)
@@ -65,8 +68,33 @@ download1() {
     touch "-d$date" -- "$filename"
   fi
   sql <<EOF
+.timeout 1000
 update assets set downloads=downloads+1 where id=$1;
 EOF
+}
+
+downloadnew() {
+  tmp1=$tmp.1
+  tmp2=$tmp.2
+  trap "rm -f -- $tmp1 $tmp2" EXIT
+  sql <<EOF > $tmp1
+.mode line
+select id from assets where downloads=0 limit 1000;
+EOF
+  awk '
+$1=="id:" { id[++nid]=$2 }
+END {
+  printf "all: "
+  for(i=1;i<=nid;i++)
+    printf " j%d", id[i]
+  print ""
+  for(i=1;i<=nid;i++) {
+    job="j" id[i]
+    printf ".PHONY: %s\n%s:\n\tkrea-downloader download-one %d\n", job, job, id[i]
+  }
+} 
+  ' $tmp1 > $tmp2
+  make -f $tmp2 -j 8
 }
 
 case "$1" in
@@ -77,7 +105,10 @@ download-one)
   shift
   download1 "$@"
   ;;
+download-new)
+  downloadnew
+  ;;
 *)
-  say "Usage: $PROGNAME update|download-id"
+  say "Usage: $PROGNAME update|download-id|download-new"
   ;;
 esac
