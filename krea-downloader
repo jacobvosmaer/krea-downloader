@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
-fail() { echo "${0##*/}: error: $@" 1>&2; exit 1 ; }
+PROGNAME=${0##*/}
+fail() { echo "$PROGNAME: error: $@" 1>&2; exit 1 ; }
+say() { echo "$PROGNAME: $@" 1>&2; }
 dbfile=~/Documents/krea-downloader.db 
 sql() { sqlite3 "$dbfile" "$@" ; }
 [ -f "$dbfile" ] || sql <<EOF
@@ -22,7 +24,7 @@ update() {
   export cursor=
   while [ $i -lt 3 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
   do
-    echo "cursor=$cursor"
+    say "listing assets: cursor=$cursor"
     curl \
       --silent \
       --variable %cursor \
@@ -74,6 +76,6 @@ download-id)
   download_id "$@"
   ;;
 *)
-  echo "Usage: ${0##*/} update|download-id"
+  say "Usage: $PROGNAME update|download-id"
   ;;
 esac
