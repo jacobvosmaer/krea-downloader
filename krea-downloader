@@ -119,6 +119,21 @@ END {
   make -f $tmp2 -j 8 -C "$downloaddir"
 }
 
+info() {
+  [ $# = 1 ] || fail "usage: $PROGNAME info ASSET_ID"
+  id=${1##*/}
+  id=${id%% *}
+  sql <<EOF
+.mode line
+.mode --limits off
+select asset_id,
+  json_extract(data, '\$.image_url') as image_url,
+  json_extract(data, '\$.uploaded_at') as uploaded_at,
+  json_extract(data, '\$.description') as description
+  from assets where asset_id ='$id';
+EOF
+}
+
 case "$1" in
 update)
   update
@@ -130,11 +145,15 @@ download-one)
 download-new)
   downloadnew
   ;;
+info)
+  shift
+  info "$@"
+  ;;
 "")
   update
   downloadnew
   ;;
 *)
-  say "Usage: $PROGNAME update|download-id|download-new"
+  say "Usage: $PROGNAME update|download-id|download-new|info"
   ;;
 esac
