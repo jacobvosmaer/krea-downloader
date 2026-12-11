@@ -3,19 +3,39 @@ set -e
 PROGNAME=${0##*/}
 fail() { echo "$PROGNAME: error: $@" 1>&2; exit 1 ; }
 say() { echo "$PROGNAME: $@" 1>&2; }
-dbfile=~/Documents/krea-downloader.db 
+CONFIG=$HOME/.config/krea-downloader
+[ -f $CONFIG ] || {
+  mkdir -p ${CONFIG%/*}
+  cat <<EOF > $CONFIG
+# Personal token for Krea API
+KREA_TOKEN=
+# Directory where local database and downloaded files are stored
+DIRECTORY=
+EOF
+  chmod 0600 $CONFIG
+  open -a TextEdit $CONFIG
+}
+. $CONFIG
+[ -n "$KREA_TOKEN" ] || fail "missing KREA_TOKEN in $CONFIG"
+[ -n "$DIRECTORY" ] || fail "missing DIRECTORY in $CONFIG"
+dbfile="$DIRECTORY"/assets.db
+downloaddir="$DIRECTORY"/Downloads
 sql() { sqlite3 "$dbfile" "$@" ; }
 sqlraw() { sql '.mode ascii -rowsep ""' "$@"; } 
-[ -f "$dbfile" ] || sql <<EOF
+[ -f "$dbfile" ] || {
+  mkdir -p "$DIRECTORY"
+  sql <<EOF
 pragma journal_mode=WAL;
 create table assets(id integer primary key, asset_id unique not null, downloads integer default 0, data blob);
 EOF
+}
 tmp=$(mktemp)
 trap "rm -f -- $tmp" EXIT
 
 update() {
   i=0
   export cursor=
+  export KREA_TOKEN
   while [ $i -lt 1000 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
   do
     say "listing assets: cursor=$cursor"
@@ -94,7 +114,8 @@ END {
   }
 } 
   ' $tmp1 > $tmp2
-  make -f $tmp2 -j 8
+  mkdir -p "$downloaddir"
+  make -f $tmp2 -j 8 -C "$downloaddir"
 }
 
 case "$1" in
