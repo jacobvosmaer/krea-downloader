@@ -21,7 +21,7 @@ EOF
 dbfile="$DIRECTORY"/assets.db
 downloaddir="$DIRECTORY"/Downloads
 sql() { sqlite3 "$dbfile" "$@" ; }
-sqlraw() { sql '.mode ascii -rowsep ""' "$@"; } 
+sqlraw() { sql '.mode ascii -rowsep ""' '.timeout 1000' "$@"; } 
 [ -f "$dbfile" ] || {
   mkdir -p "$DIRECTORY"
   sql <<EOF
