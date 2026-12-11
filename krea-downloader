@@ -123,19 +123,19 @@ select asset_id,
 EOF
 }
 
-case "$1" in
+cmd=$1
+shift
+case "$cmd" in
 update)
   update
   ;;
 download-one)
-  shift
   download1 "$@"
   ;;
 download-new)
   downloadnew
   ;;
 info)
-  shift
   info "$@"
   ;;
 "")
