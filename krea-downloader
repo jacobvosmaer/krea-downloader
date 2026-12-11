@@ -97,30 +97,22 @@ EOF
 }
 
 downloadnew() {
-  tmp1=$tmp.1
-  tmp2=$tmp.2
-  trap "rm -f -- $tmp1 $tmp2" EXIT
-  sql <<EOF > $tmp1
+  tmp2=$(mktemp)
+  trap "rm -f -- $tmp2" EXIT
+  sql <<EOF > $tmp
 .mode ascii
 select id from assets where downloads=0 order by json_extract(data, '\$.uploaded_at') asc limit 1000;
 EOF
   awk '
-NR==1 { nid=split($0, id, "\x1e") - 1 }
-END {
-  print ".PHONY: all"
-  printf "all: "
-  for(i=1;i<=nid;i++)
-    printf " j%d", id[i]
-  print ""
-  printf "\t@echo downloaded %d assets\n", nid
-  for(i=1;i<=nid;i++) {
-    job="j" id[i]
-    printf ".PHONY: %s\n%s:\n\tkrea-downloader download-one %d\n", job, job, id[i]
-  }
-} 
-  ' $tmp1 > $tmp2
+    NR==1 {
+      nid=split($0, id, "\x1e") - 1
+      for(i=1;i<=nid;i++) print id[i]
+    }
+  ' $tmp > $tmp2
   mkdir -p "$downloaddir"
-  make -f $tmp2 -j 8 -C "$downloaddir"
+  cd "$downloaddir"
+  xargs -t -P 8 -n 1 krea-downloader download-one < $tmp2
+  printf "$PROGNAME: downloaded %d assets\n" $(wc -l <$tmp2) 1>&2
 }
 
 info() {
