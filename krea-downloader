@@ -5,6 +5,7 @@ fail() { echo "$PROGNAME: error: $@" 1>&2; exit 1 ; }
 say() { echo "$PROGNAME: $@" 1>&2; }
 dbfile=~/Documents/krea-downloader.db 
 sql() { sqlite3 "$dbfile" "$@" ; }
+sqlraw() { sql '.mode ascii -rowsep ""' "$@"; } 
 [ -f "$dbfile" ] || sql <<EOF
 create table assets(id integer primary key, asset_id unique not null, downloads integer default 0, data blob);
 EOF
@@ -22,7 +23,7 @@ noquote() {
 update() {
   i=0
   export cursor=
-  while [ $i -lt 3 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
+  while [ $i -lt 1000 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
   do
     say "listing assets: cursor=$cursor"
     curl \
@@ -33,19 +34,21 @@ update() {
       --expand-url 'https://api.krea.ai/assets?cursor={{cursor}}' \
       --output "$tmp"
     export cursor=$(ruby -rjson -e 'puts JSON.parse(ARGF.read)["next_cursor"]' -- "$tmp")
-    sql <<EOF
+    newids=$(sqlraw "select json_extract(value, '\$.id') as asset_id from json_each(readfile('$tmp'), '\$.items') except select asset_id from assets;")
+    if [ -n "$newids" ]
+    then
+      sql <<EOF
 insert or ignore into assets (asset_id, data) 
   select
     json_extract(value, '\$.id'),
     json(value)
   from json_each(readfile('$tmp'), '\$.items');
 EOF
+    else
+      cursor=
+    fi
     i=$((i+1))
   done
-}
-
-sqlraw() {
-  sql '.mode ascii -rowsep ""' "$@"
 }
 
 download_id() {
