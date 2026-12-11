@@ -49,7 +49,7 @@ update() {
       --expand-header 'Authorization: Bearer {{KREA_TOKEN}}' \
       --expand-url 'https://api.krea.ai/assets?cursor={{cursor}}' \
       --output "$tmp"
-    export cursor=$(ruby -rjson -e 'puts JSON.parse(ARGF.read)["next_cursor"]' -- "$tmp")
+    export cursor=$(jq -r .next_cursor -- "$tmp")
     newids=$(sqlraw "select json_extract(value, '\$.id') as asset_id from json_each(readfile('$tmp'), '\$.items') except select asset_id from assets;")
     if [ -n "$newids" ]
     then
