@@ -44,6 +44,7 @@ update() {
     say "listing assets: cursor=$cursor"
     curl \
       --silent \
+      --show-error \
       --variable %cursor \
       --variable %KREA_TOKEN \
       --expand-header 'Authorization: Bearer {{KREA_TOKEN}}' \
@@ -72,20 +73,18 @@ download1() {
   url=$(sqlraw "select json_extract(data, '\$.image_url') from assets where id=$1;")
   [ -n "$url" ]
   filename=${url##*/}
+  case "$filename" in
+  (*%*)
+    ;;
+  (*)
+    url="${url%/*}/$(perl -MURI::Escape -e 'print uri_escape($ARGV[0])' -- "$filename")"
+    ;;
+  esac
   id=$(sqlraw "select asset_id from assets where id=$1;")
   [ -n "$id" ]
   filename="$id $filename"
-  url=$(ruby -rjson -rerb -e '
-    sep = "/"
-    url = ARGV[0].split(sep)
-    url.each_with_index do |el, i|
-      next if i.zero? || el.include?("%")
-      url[i] = ERB::Util.url_encode(el)
-    end
-    puts url.join(sep)
-  ' -- "$url")
   date=$(sqlraw "select json_extract(data, '\$.uploaded_at') from assets where id=$1;")
-  curl --output "$filename" --url "$url" --silent
+  curl --output "$filename" --url "$url" --silent --show-error
   if [ -n "$date" ]
   then
     touch "-d$date" -- "$filename"
