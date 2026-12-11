@@ -108,6 +108,7 @@ END {
   for(i=1;i<=nid;i++)
     printf " j%d", id[i]
   print ""
+  printf "\t@echo downloaded %d assets\n", nid
   for(i=1;i<=nid;i++) {
     job="j" id[i]
     printf ".PHONY: %s\n%s:\n\tkrea-downloader download-one %d\n", job, job, id[i]
