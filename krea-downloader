@@ -99,7 +99,7 @@ downloadnew() {
   trap "rm -f -- $tmp1 $tmp2" EXIT
   sql <<EOF > $tmp1
 .mode line
-select id from assets where downloads=0 limit 1000;
+select id from assets where downloads=0 order by json_extract(data, '\$.uploaded_at') asc limit 1000;
 EOF
   awk '
 $1=="id:" { id[++nid]=$2 }
