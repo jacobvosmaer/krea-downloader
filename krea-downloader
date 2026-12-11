@@ -129,6 +129,10 @@ download-one)
 download-new)
   downloadnew
   ;;
+"")
+  update
+  downloadnew
+  ;;
 *)
   say "Usage: $PROGNAME update|download-id|download-new"
   ;;
