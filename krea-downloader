@@ -47,6 +47,8 @@ download1() {
   [ $# = 1 ] || fail "download-id: missing id"
   url=$(sqlraw "select json_extract(data, '\$.image_url') from assets where id=$1;")
   filename=${url##*/}
+  id=$(sqlraw "select json_extract(data, '\$.id') from assets where id=$1;")
+  filename="$id-$filename"
   url=$(ruby -rjson -rerb -e '
     sep = "/"
     url = ARGV[0].split(sep)
@@ -57,11 +59,6 @@ download1() {
     puts url.join(sep)
   ' -- "$url")
   date=$(sqlraw "select json_extract(data, '\$.uploaded_at') from assets where id=$1;")
-  if [ -e "$filename" ]
-  then
-    id=$(sqlraw "select json_extract(data, '\$.id') from assets where id=$1;")
-    filename="$id-$filename"
-  fi
   curl --output "$filename" --url "$url" --silent
   if [ -n "$date" ]
   then
