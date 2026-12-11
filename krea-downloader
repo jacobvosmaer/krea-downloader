@@ -1,9 +1,10 @@
 #!/bin/sh
 set -e
 fail() { echo "${0##*/}: error: $@" 1>&2; exit 1 ; }
-dbfile=~/Documents/krea-downloader.db
-[ -f "$dbfile" ] || sqlite3 $dbfile <<EOF
-create table assets(id primary key not null, image_url not null, uploaded_at, download);
+dbfile=~/Documents/krea-downloader.db 
+sql() { sqlite3 "$dbfile" "$@" ; }
+[ -f "$dbfile" ] || sql <<EOF
+create table assets(id integer primary key, asset_id unique not null, downloads integer default 0, data blob);
 EOF
 tmp=$(mktemp)
 trap "rm -f -- $tmp" EXIT
@@ -19,7 +20,7 @@ noquote() {
 update() {
   i=0
   export cursor=
-  while [ $i -lt 1000 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
+  while [ $i -lt 3 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
   do
     echo "cursor=$cursor"
     curl \
@@ -30,20 +31,19 @@ update() {
       --expand-url 'https://api.krea.ai/assets?cursor={{cursor}}' \
       --output "$tmp"
     export cursor=$(ruby -rjson -e 'puts JSON.parse(ARGF.read)["next_cursor"]' -- "$tmp")
-    sqlite3 $dbfile <<EOF
-insert or ignore into assets
+    sql <<EOF
+insert or ignore into assets (asset_id, data) 
   select
     json_extract(value, '\$.id'),
-    json_extract(value, '\$.image_url'),
-    json_extract(value, '\$.uploaded_at')
-   from json_each(readfile('$tmp'), '\$.items');
+    json(value)
+  from json_each(readfile('$tmp'), '\$.items');
 EOF
     i=$((i+1))
   done
 }
 
 sqlraw() {
-  sqlite3 $dbfile '.mode ascii -rowsep ""' "$@"
+  sql '.mode ascii -rowsep ""' "$@"
 }
 
 download_id() {
