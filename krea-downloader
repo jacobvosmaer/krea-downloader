@@ -57,7 +57,12 @@ download1() {
     puts url.join(sep)
   ' -- "$url")
   date=$(sqlraw "select json_extract(data, '\$.uploaded_at') from assets where id=$1;")
-  curl --no-clobber --output "$filename" --url "$url" --silent
+  if [ -e "$filename" ]
+  then
+    id=$(sqlraw "select json_extract(data, '\$.id') from assets where id=$1;")
+    filename="$id-$filename"
+  fi
+  curl --output "$filename" --url "$url" --silent
   if [ -n "$date" ]
   then
     touch "-d$date" -- "$filename"
