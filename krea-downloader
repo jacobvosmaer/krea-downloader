@@ -23,7 +23,7 @@ downloaddir="$DIRECTORY"/Downloads
 sql() { /usr/bin/sqlite3 "$dbfile" "$@" ; }
 sqlraw() {
   out=$(sql '.mode ascii' '.timeout 1000' "$@")
-  echo $out | tr -d '\036'
+  echo "$out" | tr -d '\036'
 } 
 [ -f "$dbfile" ] || {
   mkdir -p "${dbfile%/*}"
