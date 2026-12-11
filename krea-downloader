@@ -64,6 +64,9 @@ download1() {
   then
     touch "-d$date" -- "$filename"
   fi
+  sql <<EOF
+update assets set downloads=downloads+1 where id=$1;
+EOF
 }
 
 case "$1" in
