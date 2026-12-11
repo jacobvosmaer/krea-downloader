@@ -20,8 +20,11 @@ EOF
 [ -n "$DIRECTORY" ] || fail "missing DIRECTORY in $CONFIG"
 dbfile="$DIRECTORY"/database/assets.db
 downloaddir="$DIRECTORY"/Downloads
-sql() { sqlite3 "$dbfile" "$@" ; }
-sqlraw() { sql '.mode ascii -rowsep ""' '.timeout 1000' "$@"; } 
+sql() { /usr/bin/sqlite3 "$dbfile" "$@" ; }
+sqlraw() {
+  out=$(sql '.mode ascii' '.timeout 1000' "$@")
+  echo $out | tr -d '\036'
+} 
 [ -f "$dbfile" ] || {
   mkdir -p "${dbfile%/*}"
   sql <<EOF
@@ -98,12 +101,13 @@ downloadnew() {
   tmp2=$tmp.2
   trap "rm -f -- $tmp1 $tmp2" EXIT
   sql <<EOF > $tmp1
-.mode line
+.mode ascii
 select id from assets where downloads=0 order by json_extract(data, '\$.uploaded_at') asc limit 1000;
 EOF
   awk '
-$1=="id:" { id[++nid]=$2 }
+NR==1 { nid=split($0, id, "\x1e") - 1 }
 END {
+  print ".PHONY: all"
   printf "all: "
   for(i=1;i<=nid;i++)
     printf " j%d", id[i]
@@ -125,7 +129,6 @@ info() {
   id=${id%% *}
   sql <<EOF
 .mode line
-.mode --limits off
 select asset_id,
   json_extract(data, '\$.image_url') as image_url,
   json_extract(data, '\$.uploaded_at') as uploaded_at,
