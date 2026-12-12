@@ -32,7 +32,11 @@ sqlraw() {
   mkdir -p "${dbfile%/*}"
   sql <<EOF
 pragma journal_mode=WAL;
-create table assets(id integer primary key, asset_id unique not null, downloads integer default 0, data blob);
+create table assets(
+  id integer primary key,
+  asset_id unique not null,
+  downloads integer default 0,
+  data blob);
 EOF
 }
 
@@ -54,7 +58,12 @@ update() {
       --expand-url 'https://api.krea.ai/assets?cursor={{cursor}}' \
       --output "$tmp"
     export cursor=$(jq -r .next_cursor -- "$tmp")
-    newids=$(sqlraw "select json_extract(value, '\$.id') as asset_id from json_each(readfile('$tmp'), '\$.items') except select asset_id from assets;")
+    newids=$(sql <<EOF
+.mode csv
+select json_extract(value, '\$.id') as asset_id from json_each(readfile('$tmp'), '\$.items')
+  except select asset_id from assets;
+EOF
+    )
     if [ -n "$newids" ]
     then
       sql <<EOF
@@ -103,7 +112,9 @@ downloadnew() {
   trap "rm -f -- $tmp" EXIT
   sql <<EOF > $tmp
 .mode csv
-select id from assets where downloads=0 order by json_extract(data, '\$.uploaded_at') asc limit 1000;
+select id from assets where downloads=0
+  order by json_extract(data, '\$.uploaded_at') asc
+  limit 1000;
 EOF
   mkdir -p "$downloaddir"
   cd "$downloaddir"
