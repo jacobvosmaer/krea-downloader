@@ -19,8 +19,8 @@ EOF
   open -a TextEdit $CONFIG
 }
 . $CONFIG
-[ -n "$KREA_TOKEN" ] || fail "missing KREA_TOKEN in $CONFIG"
-[ -n "$DIRECTORY" ] || fail "missing DIRECTORY in $CONFIG"
+[ -n "${KREA_TOKEN:-}" ] || fail "missing KREA_TOKEN in $CONFIG"
+[ -n "${DIRECTORY:-}" ] || fail "missing DIRECTORY in $CONFIG"
 dbfile="$DIRECTORY"/database/assets.db
 downloaddir="$DIRECTORY"/Downloads
 sql() { /usr/bin/sqlite3 "$dbfile" "$@" ; }
