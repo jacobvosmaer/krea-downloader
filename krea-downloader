@@ -42,7 +42,7 @@ update() {
   while [ $i -lt 1000 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
   do
     say "listing assets: cursor=$cursor"
-    curl \
+    /usr/bin/curl \
       --silent \
       --show-error \
       --variable %cursor \
@@ -77,14 +77,14 @@ download1() {
   (*%*)
     ;;
   (*)
-    url="${url%/*}/$(perl -MURI::Escape -e 'print uri_escape($ARGV[0])' -- "$filename")"
+    url="${url%/*}/$(/usr/bin/perl -MURI::Escape -e 'print uri_escape($ARGV[0])' -- "$filename")"
     ;;
   esac
   id=$(sqlraw "select asset_id from assets where id=$1;")
   [ -n "$id" ]
   filename="$id $filename"
   date=$(sqlraw "select json_extract(data, '\$.uploaded_at') from assets where id=$1;")
-  curl --output "$filename" --url "$url" --silent --show-error
+  /usr/bin/curl --output "$filename" --url "$url" --silent --show-error
   if [ -n "$date" ]
   then
     touch "-d$date" -- "$filename"
