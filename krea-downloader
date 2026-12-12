@@ -46,7 +46,7 @@ update() {
   export cursor=
   export KREA_TOKEN
   i=0
-  while [ $i -lt 1000 ] && ([ $i = 0 ] || [ "x$cursor" != x ])
+  while [ $i = 0 ] || [ "x$cursor" != x ]
   do
     say "listing assets: cursor=$cursor"
     /usr/bin/curl \
@@ -57,7 +57,7 @@ update() {
       --expand-header 'Authorization: Bearer {{KREA_TOKEN}}' \
       --expand-url 'https://api.krea.ai/assets?cursor={{cursor}}' \
       --output "$tmp"
-    export cursor=$(jq -r .next_cursor -- "$tmp")
+    cursor=$(jq -r .next_cursor -- "$tmp")
     newids=$(sql <<EOF
 .mode csv
 select json_extract(value, '\$.id') as asset_id from json_each(readfile('$tmp'), '\$.items')
