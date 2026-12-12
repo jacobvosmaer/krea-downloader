@@ -105,7 +105,7 @@ EOF
   mkdir -p "$downloaddir"
   cd "$downloaddir"
   xargs -t -P 8 -n 1 krea-downloader download-one < $tmp
-  say "downloaded $(awk 'END { print NR }' $tmp) assets"
+  say "downloaded $(awk 'END { print NR }' $tmp) assets to $downloaddir"
 }
 
 info() {
