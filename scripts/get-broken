@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+tr -d '\r' | tr ':/.' '-' | while read csv
+do
+echo curl \
+ --get \
+ --output "'${csv%,*} ${csv#*,}.webp'" \
+ --url "https://optim-images.krea.ai/${csv#*,}.webp" \
+ --silent \
+ --fail \
+ --show-error \
+ ;
+done
