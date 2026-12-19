@@ -92,11 +92,17 @@ download1() {
     url="${url%/*}/$(/usr/bin/perl -MURI::Escape -e 'print uri_escape($ARGV[0])' -- "$filename")"
     ;;
   esac
+  case "$url" in
+  (*canvas-generations-v1*)
+    filename=$(echo "$url" | tr ':/.' '-').webp
+    url=https://optim-images.krea.ai/"$filename"
+    ;;
+  esac
   id=$(sqlraw "select asset_id from assets where id=$1;")
   [ -n "$id" ]
   filename="$id $filename"
   date=$(sqlraw "select json_extract(data, '\$.uploaded_at') from assets where id=$1;")
-  /usr/bin/curl --output "$filename" --url "$url" --silent --show-error
+  /usr/bin/curl --output "$filename" --url "$url" --silent --show-error --fail
   if [ -n "$date" ]
   then
     touch "-d$date" -- "$filename"
